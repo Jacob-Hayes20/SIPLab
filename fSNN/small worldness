@@ -1,0 +1,69 @@
+import numpy as np
+import networkx as nx
+import scipy.io
+
+def calculate_small_worldness(adj_matrix):
+    """
+    Computes the small-worldness of a given adjacency matrix.
+    """
+    # Create a graph from the adjacency matrix
+    G = nx.from_numpy_array(adj_matrix, create_using=nx.DiGraph)
+
+    # Calculate clustering coefficient and characteristic path length
+    C = nx.average_clustering(G.to_undirected())  # Convert to undirected for clustering
+    try:
+        L = nx.average_shortest_path_length(G)
+    except nx.NetworkXError:
+        L = float('inf')  # If the graph is disconnected
+
+    # Generate a random network with the same degree sequence
+    G_random = nx.random_reference(G.to_undirected(), connectivity=True)
+    C_rand = nx.average_clustering(G_random.to_undirected())
+    try:
+        L_rand = nx.average_shortest_path_length(G_random)
+    except nx.NetworkXError:
+        L_rand = float('inf')
+
+    # Compute small-worldness index
+    if L_rand > 0:
+        S = (C / C_rand) / (L / L_rand)
+    else:
+        S = 0  # Avoid division by zero
+
+    return {
+        "Clustering Coefficient": C,
+        "Path Length": L,
+        "Random Clustering": C_rand,
+        "Random Path Length": L_rand,
+        "Small-Worldness": S
+    }
+
+if __name__ == "__main__":
+    # Load connectivity matrix (synaptic weights) from .mat file
+    J0s_mat = scipy.io.loadmat('./J0s_randn_seed_1.mat')
+    adj_matrix = np.asarray(J0s_mat['J0s'])
+
+    # Compute small-worldness
+    results = calculate_small_worldness(adj_matrix)
+    
+    # Print results
+    for key, value in results.items():
+        print(f"{key}: {value}")
+if __name__ == "__main__":
+    # Load adjacency matrix
+    J0s_mat = scipy.io.loadmat('./J0s_randn_seed_1.mat')
+    adj_matrix = np.asarray(J0s_mat['J0s'])
+    
+    # Debugging prints
+    print("Adjacency Matrix Shape:", adj_matrix.shape)
+    print("Sample Data:", adj_matrix[:5, :5])
+
+    # Compute small-worldness
+    results = calculate_small_worldness(adj_matrix)
+    
+    # Print results
+    if results:
+        for key, value in results.items():
+            print(f"{key}: {value}")
+    else:
+        print("Small-worldness calculation failed.")
